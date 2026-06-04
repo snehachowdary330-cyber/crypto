@@ -1,0 +1,8 @@
+flask
+numpy
+scipy
+pycryptodome
+pyngrok
+gunicorn
+pydub
+imageio-ffmpeg

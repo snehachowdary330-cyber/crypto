@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hide Message – AudioCrypt</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+<body class="dashboard-page">
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <i class="fas fa-lock text-cyan"></i>
+    <span>AudioCrypt</span>
+  </div>
+  <nav class="sidebar-nav mt-4">
+    <a href="{{ url_for('home') }}" class="sidebar-link">
+      <i class="fas fa-th-large"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('hide') }}" class="sidebar-link active">
+      <i class="fas fa-eye-slash"></i><span>Hide Message</span>
+    </a>
+    <a href="{{ url_for('extract') }}" class="sidebar-link">
+      <i class="fas fa-search"></i><span>Extract Message</span>
+    </a>
+    <a href="{{ url_for('logout') }}" class="sidebar-link sidebar-logout">
+      <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+    </a>
+  </nav>
+</aside>
+
+<!-- Main content -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="btn btn-ghost sidebar-toggle" id="sidebarToggle">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="topbar-right">
+      <a href="{{ url_for('home') }}" class="btn btn-sm btn-ghost me-2">
+        <i class="fas fa-th-large me-1"></i>Dashboard
+      </a>
+      <a href="{{ url_for('logout') }}" class="btn btn-sm btn-logout">
+        <i class="fas fa-sign-out-alt me-1"></i>Logout
+      </a>
+    </div>
+  </header>
+
+  <div class="content-area px-4 pb-5">
+
+    <!-- Page header -->
+    <div class="page-header" data-aos="fade-down">
+      <div class="page-header-icon bg-cyan-soft">
+        <i class="fas fa-eye-slash text-cyan"></i>
+      </div>
+      <div>
+        <h3 class="mb-1">Hide Secret Message</h3>
+        <p class="mb-0 text-muted-light">Encrypt and embed your message into a WAV audio file.</p>
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {% if category == 'success' %}<i class="fas fa-check-circle me-2"></i>
+          {% elif category == 'danger' %}<i class="fas fa-times-circle me-2"></i>
+          {% else %}<i class="fas fa-info-circle me-2"></i>{% endif %}
+          {{ message }}
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+      <!-- Form card -->
+      <div class="col-lg-7" data-aos="fade-right">
+        <div class="form-card">
+          <div class="form-card-header">
+            <i class="fas fa-cog me-2 text-cyan"></i>Encryption Settings
+          </div>
+          <div class="form-card-body">
+            <form method="POST" action="{{ url_for('hide') }}" enctype="multipart/form-data" id="hideForm" novalidate>
+
+              <!-- WAV file upload (drag-and-drop) -->
+              <div class="mb-4">
+                <label class="form-label">
+                  <i class="fas fa-file-audio me-1 text-cyan"></i>WAV / MP3 Audio File
+                </label>
+                <div class="drop-zone" id="dropZone">
+                  <div class="drop-zone-inner" id="dropZoneInner">
+                    <i class="fas fa-cloud-upload-alt drop-zone-icon"></i>
+                    <p class="drop-zone-text">Drag &amp; drop your audio file here</p>
+                    <p class="drop-zone-sub">or click to browse</p>
+                    <p class="drop-zone-info">WAV or MP3 · Max 50 MB</p>
+                  </div>
+                  <input
+                    type="file"
+                    class="drop-zone-input"
+                    id="wavFile"
+                    name="wav_file"
+                    accept=".wav,.mp3"
+                    required
+                  />
+                </div>
+                <div id="fileInfo" class="file-info-badge d-none"></div>
+                <div class="mt-2 small text-muted-light">
+                  <i class="fas fa-info-circle me-1 text-cyan"></i>
+                  MP3 support requires <strong>ffmpeg</strong> installed on your system.
+                  WAV files work without any extra setup.
+                </div>
+              </div>
+
+              <!-- Secret message -->
+              <div class="mb-4">
+                <label class="form-label" for="message">
+                  <i class="fas fa-comment-dots me-1 text-cyan"></i>Secret Message
+                </label>
+                <textarea
+                  class="form-control cyber-input"
+                  id="message"
+                  name="message"
+                  rows="4"
+                  placeholder="Enter your confidential message..."
+                  maxlength="5000"
+                  required
+                ></textarea>
+                <div class="d-flex justify-content-between mt-1">
+                  <small class="text-muted-light">Message will be AES encrypted before embedding.</small>
+                  <small class="char-counter" id="charCounter">0 / 5000</small>
+                </div>
+              </div>
+
+              <!-- AES key -->
+              <div class="mb-4">
+                <label class="form-label" for="aesKey">
+                  <i class="fas fa-key me-1 text-cyan"></i>AES Key
+                </label>
+                <div class="input-group">
+                  <input
+                    type="password"
+                    class="form-control cyber-input"
+                    id="aesKey"
+                    name="aes_key"
+                    placeholder="Enter encryption key (min 8 chars recommended)"
+                    required
+                  />
+                  <button class="btn btn-cyber-outline" type="button" id="toggleAesKey">
+                    <i class="fas fa-eye" id="aesKeyEye"></i>
+                  </button>
+                </div>
+                <small class="text-muted-light">
+                  Key is padded/truncated to 16 bytes (AES-128). Keep it safe — you'll need it to extract.
+                </small>
+              </div>
+
+              <button type="submit" class="btn btn-cyan w-100 py-2 fw-semibold" id="hideBtn">
+                <span id="hideBtnText">
+                  <i class="fas fa-eye-slash me-2"></i>Encrypt &amp; Hide Message
+                </span>
+                <span id="hideSpinner" class="d-none">
+                  <span class="spinner-border spinner-border-sm me-2"></span>Processing...
+                </span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: info + results -->
+      <div class="col-lg-5" data-aos="fade-left">
+
+        <!-- How it works mini -->
+        <div class="info-card mb-4">
+          <div class="info-card-header">
+            <i class="fas fa-info-circle me-2 text-cyan"></i>How It Works
+          </div>
+          <div class="info-card-body">
+            <div class="process-step">
+              <div class="process-num">1</div>
+              <div>Your message is encrypted with AES-128-CBC + random IV.</div>
+            </div>
+            <div class="process-step">
+              <div class="process-num">2</div>
+              <div>The payload length is prepended as a 32-bit header.</div>
+            </div>
+            <div class="process-step">
+              <div class="process-num">3</div>
+              <div>Each bit of the payload is embedded into the LSB of audio samples.</div>
+            </div>
+            <div class="process-step">
+              <div class="process-num">4</div>
+              <div>The resulting WAV file sounds identical to the original.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results panel (shown after successful processing) -->
+        {% if stats %}
+        <div class="result-card" id="resultCard" data-aos="zoom-in">
+          <div class="result-header">
+            <i class="fas fa-check-circle me-2"></i>Processing Complete
+          </div>
+          <div class="result-body">
+            <div class="result-stat">
+              <span class="result-label"><i class="fas fa-file-audio me-1"></i>Audio Size</span>
+              <span class="result-value">{{ stats.audio_size }}</span>
+            </div>
+            <div class="result-stat">
+              <span class="result-label"><i class="fas fa-lock me-1"></i>Payload Size</span>
+              <span class="result-value">{{ stats.payload_size }}</span>
+            </div>
+            <div class="result-stat">
+              <span class="result-label"><i class="fas fa-file-download me-1"></i>Output Size</span>
+              <span class="result-value">{{ stats.output_size }}</span>
+            </div>
+            <div class="result-stat">
+              <span class="result-label"><i class="fas fa-tachometer-alt me-1"></i>Sample Rate</span>
+              <span class="result-value">{{ stats.sample_rate }}</span>
+            </div>
+            <div class="result-stat">
+              <span class="result-label"><i class="fas fa-wave-square me-1"></i>Samples</span>
+              <span class="result-value">{{ stats.samples }}</span>
+            </div>
+          </div>
+          {% if download_ready %}
+          <a href="{{ url_for('download_output') }}" class="btn btn-download w-100 mt-3">
+            <i class="fas fa-download me-2"></i>Download Encrypted Audio
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Capacity hint -->
+        <div class="info-card mt-4">
+          <div class="info-card-header">
+            <i class="fas fa-lightbulb me-2 text-yellow"></i>Capacity Tips
+          </div>
+          <div class="info-card-body small text-muted-light">
+            <p>Each sample carries 1 bit. A typical 44.1 kHz mono WAV file at 1 minute provides ~330 KB of capacity.</p>
+            <p class="mb-0">The actual encrypted payload is slightly larger than the plaintext due to AES block padding and the IV (16 bytes).</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

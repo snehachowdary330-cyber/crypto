@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – AudioCrypt</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+<body class="dashboard-page">
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <i class="fas fa-lock text-cyan"></i>
+    <span>AudioCrypt</span>
+  </div>
+  <nav class="sidebar-nav mt-4">
+    <a href="{{ url_for('home') }}" class="sidebar-link active">
+      <i class="fas fa-th-large"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('hide') }}" class="sidebar-link">
+      <i class="fas fa-eye-slash"></i><span>Hide Message</span>
+    </a>
+    <a href="{{ url_for('extract') }}" class="sidebar-link">
+      <i class="fas fa-search"></i><span>Extract Message</span>
+    </a>
+    <a href="{{ url_for('logout') }}" class="sidebar-link sidebar-logout">
+      <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+    </a>
+  </nav>
+</aside>
+
+<!-- Main content -->
+<div class="main-content">
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="btn btn-ghost sidebar-toggle" id="sidebarToggle">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="topbar-right">
+      <span class="topbar-user">
+        <i class="fas fa-user-circle me-2 text-cyan"></i>
+        Welcome, <strong>{{ username }}</strong>
+      </span>
+      <a href="{{ url_for('logout') }}" class="btn btn-sm btn-logout ms-3">
+        <i class="fas fa-sign-out-alt me-1"></i>Logout
+      </a>
+    </div>
+  </header>
+
+  <!-- Flash messages -->
+  <div class="px-4 pt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Page content -->
+  <div class="content-area px-4 pb-5">
+
+    <!-- Welcome banner -->
+    <div class="welcome-banner mb-4" data-aos="fade-down">
+      <div>
+        <h3 class="mb-1">Welcome to AudioCrypt Dashboard</h3>
+        <p class="mb-0 text-muted-light">Secure audio steganography at your fingertips.</p>
+      </div>
+      <div class="banner-icon">
+        <i class="fas fa-shield-alt"></i>
+      </div>
+    </div>
+
+    <!-- Action cards -->
+    <div class="row g-4 mb-5">
+      <div class="col-md-6 col-xl-4" data-aos="fade-up" data-aos-delay="0">
+        <a href="{{ url_for('hide') }}" class="text-decoration-none">
+          <div class="dash-card dash-card-hide h-100">
+            <div class="dash-card-icon">
+              <i class="fas fa-eye-slash"></i>
+            </div>
+            <h5 class="dash-card-title">Hide Secret Message</h5>
+            <p class="dash-card-desc">
+              Encrypt a message with AES-128 and embed it invisibly inside a WAV audio file.
+            </p>
+            <div class="dash-card-cta">
+              Get Started <i class="fas fa-arrow-right ms-2"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-md-6 col-xl-4" data-aos="fade-up" data-aos-delay="100">
+        <a href="{{ url_for('extract') }}" class="text-decoration-none">
+          <div class="dash-card dash-card-extract h-100">
+            <div class="dash-card-icon">
+              <i class="fas fa-search"></i>
+            </div>
+            <h5 class="dash-card-title">Extract Secret Message</h5>
+            <p class="dash-card-desc">
+              Upload an AudioCrypt-processed WAV file and recover the hidden message using your AES key.
+            </p>
+            <div class="dash-card-cta">
+              Extract Now <i class="fas fa-arrow-right ms-2"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-md-6 col-xl-4" data-aos="fade-up" data-aos-delay="200">
+        <a href="{{ url_for('logout') }}" class="text-decoration-none">
+          <div class="dash-card dash-card-logout h-100">
+            <div class="dash-card-icon">
+              <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <h5 class="dash-card-title">Logout</h5>
+            <p class="dash-card-desc">
+              Securely end your session and clear all authentication tokens.
+            </p>
+            <div class="dash-card-cta">
+              Sign Out <i class="fas fa-arrow-right ms-2"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="row g-4 mb-5">
+      {% set stats = [
+        ('fas fa-file-audio', 'text-cyan', '50 MB', 'Max File Size'),
+        ('fas fa-lock', 'text-purple', 'AES-128', 'Encryption'),
+        ('fas fa-wave-square', 'text-green', 'LSB', 'Steganography'),
+        ('fas fa-server', 'text-yellow', '100%', 'Local Processing'),
+      ] %}
+      {% for icon, color, num, label in stats %}
+      <div class="col-6 col-xl-3" data-aos="zoom-in" data-aos-delay="{{ loop.index0 * 80 }}">
+        <div class="mini-stat">
+          <i class="{{ icon }} {{ color }} mini-stat-icon"></i>
+          <div class="mini-stat-num">{{ num }}</div>
+          <div class="mini-stat-label">{{ label }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row g-4">
+      <div class="col-lg-8" data-aos="fade-up">
+        <div class="panel-card">
+          <div class="panel-header">
+            <i class="fas fa-history me-2 text-cyan"></i>Recent Activity
+          </div>
+          <div class="panel-body">
+            <div class="activity-item">
+              <div class="activity-dot bg-cyan"></div>
+              <div>
+                <strong>Application Started</strong>
+                <p class="small text-muted-light mb-0">AudioCrypt is ready to process your audio files.</p>
+              </div>
+              <span class="activity-time">Just now</span>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot bg-purple"></div>
+              <div>
+                <strong>Session Authenticated</strong>
+                <p class="small text-muted-light mb-0">Logged in as {{ username }}.</p>
+              </div>
+              <span class="activity-time">Just now</span>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot bg-green"></div>
+              <div>
+                <strong>AES Engine Ready</strong>
+                <p class="small text-muted-light mb-0">Encryption module initialised and ready.</p>
+              </div>
+              <span class="activity-time">System</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100">
+        <div class="panel-card h-100">
+          <div class="panel-header">
+            <i class="fas fa-info-circle me-2 text-cyan"></i>Quick Info
+          </div>
+          <div class="panel-body">
+            <ul class="quick-info-list">
+              <li><i class="fas fa-check text-green me-2"></i>AES-128-CBC Encryption</li>
+              <li><i class="fas fa-check text-green me-2"></i>LSB Steganography</li>
+              <li><i class="fas fa-check text-green me-2"></i>Random IV per message</li>
+              <li><i class="fas fa-check text-green me-2"></i>No plaintext storage</li>
+              <li><i class="fas fa-check text-green me-2"></i>Auto payload detection</li>
+              <li><i class="fas fa-check text-green me-2"></i>Session protected routes</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content-area -->
+</div><!-- /main-content -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
