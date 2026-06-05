@@ -351,7 +351,7 @@ def download_output():
     if not os.path.exists(output_path):
         flash("No output file available for download.", "warning")
         return redirect(url_for("hide"))
-    return send_file(output_path, as_attachment=True, attachment_filename="encrypted_audio.wav")
+    return send_file(output_path, as_attachment=True, download_name="encrypted_audio.wav")
 
 
 @app.route("/extract", methods=["GET", "POST"])
